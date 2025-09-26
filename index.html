@@ -1,196 +1,71 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Planeta — "Meu amor" em vários idiomas</title>
+  <meta charset="utf-8">
+  <title>Imagens com Corações</title>
   <style>
-    html,body{height:100%;margin:0;background:#0b1020;font-family:Inter,Segoe UI,Arial}
-    #app{width:100%;height:100%;position:relative;overflow:hidden}
-    canvas{display:block}
-    .label{
-      padding:6px 10px;border-radius:12px;font-weight:600;white-space:nowrap;
-      font-size:14px;background:rgba(255,255,255,0.9);color:#111;box-shadow:0 6px 18px rgba(0,0,0,0.35);
-      transform-origin:center;cursor:pointer;user-select:none;transition:transform .18s ease,box-shadow .18s ease;
+    body {
+      margin: 0;
+      padding: 20px;
+      background: pink;
+      text-align: center;
+      overflow: hidden;
     }
-    .label:hover{transform:translateY(-6px) scale(1.06);box-shadow:0 12px 30px rgba(0,0,0,0.45)}
-    .label.small{font-size:12px;padding:4px 8px;border-radius:10px}
-    .hud{
-      position:absolute;left:12px;top:12px;color:#fff;background:linear-gradient(90deg,rgba(255,255,255,0.03),rgba(255,255,255,0.02));
-      padding:10px 12px;border-radius:10px;font-size:13px;backdrop-filter:blur(6px);
+    .image-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      position: relative;
+      z-index: 1;
     }
-    .credits{position:absolute;right:12px;bottom:12px;color:#aaa;font-size:12px}
+    .image-container img {
+      max-width: 90%;
+      height: auto;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+    .heart {
+      position: absolute;
+      color: red;
+      font-size: 24px;
+      animation: floatUp 5s linear infinite;
+      opacity: 0.8;
+      z-index: 0;
+    }
+    @keyframes floatUp {
+      0% {
+        transform: translateY(100vh) scale(1);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-10vh) scale(1.5);
+        opacity: 0;
+      }
+    }
   </style>
 </head>
 <body>
-  <div id="app">
-    <div class="hud">Role/Pinch para aproximar — clique em uma frase para focar</div>
-    <div class="credits">Salve como <strong>planeta-frases.html</strong> e abra com Live Server no VS Code</div>
+  <div class="image-container">
+    <img src="quadrinho.png" alt="Imagem 1">
   </div>
 
-  <!-- three.js + examples (OrbitControls + CSS2DRenderer) via CDN -->
-  <script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
-  <script src="https://unpkg.com/three@0.158.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://unpkg.com/three@0.158.0/examples/js/renderers/CSS2DRenderer.js"></script>
-
   <script>
-    // --- Setup básico ---
-    const container = document.getElementById('app');
-    const scene = new THREE.Scene();
-    const renderer = new THREE.WebGLRenderer({antialias:true,alpha:true});
-    renderer.setPixelRatio(window.devicePixelRatio);
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    container.appendChild(renderer.domElement);
+    function createHeart() {
+      const heart = document.createElement("div");
+      heart.classList.add("heart");
+      heart.textContent = "❤";
+      heart.style.left = Math.random() * 100 + "vw";
+      heart.style.fontSize = Math.random() * 20 + 20 + "px";
+      heart.style.animationDuration = Math.random() * 3 + 3 + "s";
+      document.body.appendChild(heart);
 
-    // CSS2DRenderer para etiquetas HTML 2D em 3D
-    const labelRenderer = new THREE.CSS2DRenderer();
-    labelRenderer.setSize(container.clientWidth, container.clientHeight);
-    labelRenderer.domElement.style.position = 'absolute';
-    labelRenderer.domElement.style.top = '0px';
-    labelRenderer.domElement.style.pointerEvents = 'none'; // delegamos interações via elementos mesmo
-    container.appendChild(labelRenderer.domElement);
-
-    // Câmera
-    const camera = new THREE.PerspectiveCamera(50, container.clientWidth/container.clientHeight, 0.1, 1000);
-    camera.position.set(0, 0, 10);
-
-    // Luzes
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x222244, 0.6);
-    scene.add(hemi);
-    const point = new THREE.PointLight(0xffffff, 1.2);
-    point.position.set(10, 10, 10);
-    scene.add(point);
-
-    // Planeta (esfera)
-    const planetGeo = new THREE.SphereGeometry(3.2, 64, 64);
-    const planetMat = new THREE.MeshStandardMaterial({
-      metalness:0.1, roughness:0.7,
-      color:0x3366ff,
-      emissive:0x051035
-    });
-    const planet = new THREE.Mesh(planetGeo, planetMat);
-    scene.add(planet);
-
-    // ligeiro 'bump' usando noise no vertex para textura sutil
-    (function addSurfaceVariation(){
-      const pos = planet.geometry.attributes.position;
-      for(let i=0;i<pos.count;i++){
-        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-        const scale = 1 + 0.06 * (Math.sin(x*5)+Math.cos(y*5)+Math.sin(z*5));
-        pos.setXYZ(i, x*scale, y*scale, z*scale);
-      }
-      pos.needsUpdate = true;
-      planet.geometry.computeVertexNormals();
-    })();
-
-    // controls
-    const controls = new THREE.OrbitControls(camera, labelRenderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.minDistance = 4;
-    controls.maxDistance = 30;
-
-    // frases "Meu amor" em vários idiomas
-    const phrases = [
-      'Meu amor', 'My love', 'Mi amor', 'Mon amour', 'Mein Schatz', 'Моя любовь', '愛しい人', '내 사랑', '我的愛',
-      'Benim aşkım', 'Min kærlighed', 'Mo ghrá', 'Aşkım', 'Amor mío', 'Amore mio', 'Moya lyubov', 'Sana aashiq hoon', 'Mī lauv',
-      'Min älskling', 'Mon trésor', 'Meu bem', 'Kärleken min', 'Aşkım', 'Ma chérie', 'Mo chroí', 'Hayatım'
-    ];
-
-    // cria labels espalhadas ao redor do planeta
-    const labelObjects = [];
-    function randomPointOnSphere(radius){
-      const u = Math.random();
-      const v = Math.random();
-      const theta = 2 * Math.PI * u;
-      const phi = Math.acos(2*v - 1);
-      const x = radius * Math.sin(phi) * Math.cos(theta);
-      const y = radius * Math.sin(phi) * Math.sin(theta);
-      const z = radius * Math.cos(phi);
-      return new THREE.Vector3(x,y,z);
+      setTimeout(() => {
+        heart.remove();
+      }, 6000);
     }
 
-    phrases.forEach((txt,i)=>{
-      const el = document.createElement('div');
-      el.className = 'label' + (txt.length>10? ' small': '');
-      el.textContent = txt;
-      el.style.pointerEvents = 'auto'; // permite hover/click
-
-      const label = new THREE.CSS2DObject(el);
-      const pos = randomPointOnSphere(3.9 + Math.random()*0.7);
-      label.position.copy(pos);
-      scene.add(label);
-      labelObjects.push({object: label, element: el});
-
-      // clique em elemento -> foca
-      el.addEventListener('click', (e)=>{
-        e.stopPropagation();
-        focusOnLabel(label);
-      });
-
-      // hover simples: aumentar escala
-      el.addEventListener('mouseenter', ()=>{ el.style.transform = 'translateY(-6px) scale(1.12)'; });
-      el.addEventListener('mouseleave', ()=>{ el.style.transform = ''; });
-    });
-
-    // raycaster para interações em canvas (opcional: clique em área vazia desfoca)
-    const raycaster = new THREE.Raycaster();
-    const mouse = new THREE.Vector2();
-
-    function onWindowResize(){
-      camera.aspect = container.clientWidth/container.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
-      labelRenderer.setSize(container.clientWidth, container.clientHeight);
-    }
-    window.addEventListener('resize', onWindowResize);
-
-    // animação suave da câmera ao focar
-    let camPosTarget = camera.position.clone();
-    let camLookTarget = new THREE.Vector3(0,0,0);
-    let isMovingCamera = false;
-    function focusOnLabel(label){
-      // calcular posição para posicionar a câmera cerca de 1.8x do rótulo
-      const worldPos = new THREE.Vector3();
-      label.getWorldPosition(worldPos);
-      const dir = new THREE.Vector3().subVectors(worldPos, new THREE.Vector3(0,0,0)).normalize();
-      const newCamPos = worldPos.clone().add(dir.multiplyScalar(2.2));
-      camPosTarget.copy(newCamPos);
-      camLookTarget.copy(worldPos);
-      isMovingCamera = true;
-    }
-
-    // clique na tela para desfocar / retornar ao planeta
-    container.addEventListener('dblclick', ()=>{
-      camPosTarget.set(0,0,10);
-      camLookTarget.set(0,0,0);
-      isMovingCamera = true;
-    });
-
-    // animação
-    function animate(){
-      requestAnimationFrame(animate);
-      planet.rotation.y += 0.0018; // rotação lenta
-
-      // suavizar câmera
-      if(isMovingCamera){
-        camera.position.lerp(camPosTarget, 0.08);
-        controls.target.lerp(camLookTarget, 0.08);
-        const dPos = camera.position.distanceTo(camPosTarget);
-        if(dPos < 0.02 && camera.position.distanceTo(camLookTarget) < 0.02){
-          isMovingCamera = false;
-        }
-      }
-
-      controls.update();
-      renderer.render(scene, camera);
-      labelRenderer.render(scene, camera);
-    }
-    animate();
-
-    // ajuda: clique/arraste normal está habilitado via OrbitControls; scroll/pinch faz zoom
-    // Dica: use Live Server no VSCode para abrir o arquivo com suporte a módulos e CORS
-
+    setInterval(createHeart, 500);
   </script>
 </body>
 </html>
